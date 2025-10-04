@@ -25,6 +25,13 @@ pub mod initialization_frontrunning {
         global_config.additional_data = additional_data;
         Ok(())
     }
+
+    pub fn close_config(_ctx: Context<CloseConfig>) -> Result<()> {
+        // Restricting this instruction to the upgrade authority and
+        // transferring the rent balance to them is handled by
+        // CloseConfig's annotations
+        Ok(())
+    }
 }
 
 #[derive(Accounts)]
@@ -64,6 +71,22 @@ pub struct InitializeSecure<'info> {
     )]
     pub program_data: Account<'info, ProgramData>,
     pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct CloseConfig<'info> {
+    #[account(
+        mut,
+        close = receiver,
+        constraint = receiver.key() == program_data.upgrade_authority_address.unwrap_or_default(),
+        seeds = [b"config"],
+        bump
+    )]
+    pub global_config: Account<'info, GlobalConfig>,
+
+    #[account(mut)]
+    pub receiver: Signer<'info>,
+    pub program_data: Account<'info, ProgramData>,
 }
 
 #[account]
